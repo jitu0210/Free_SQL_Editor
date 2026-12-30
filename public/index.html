@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Offline SQL Editor</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <ellipse cx="12" cy="5" rx="8" ry="3"></ellipse>
+            <path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5"></path>
+            <path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"></path>
+          </svg>
+        </div>
+        <span class="brand-name">SQL Editor</span>
+        <span class="badge">OFFLINE</span>
+      </div>
+      <div class="topbar-right">
+        <div id="serverStatus" class="status-pill connected">
+          <span class="dot"></span>
+          <span id="serverStatusText">Standalone</span>
+        </div>
+        <div id="connectionLabel" class="connection-label">Local SQLite</div>
+        <button id="guideBtn" class="btn btn-outline" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" class="icon">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+            <line x1="9" y1="7" x2="16" y2="7"></line>
+            <line x1="9" y1="11" x2="16" y2="11"></line>
+          </svg>
+          Guide
+        </button>
+        <button id="connectionBtn" class="btn btn-outline" type="button" title="Database and server connection">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" class="icon">
+            <ellipse cx="12" cy="5" rx="8" ry="3"></ellipse>
+            <path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5"></path>
+            <path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"></path>
+          </svg>
+          Database
+        </button>
+      </div>
+    </header>
+
+    <nav class="menubar" aria-label="Main menu">
+      <div class="menubar-left">
+        <div class="menu-wrap">
+          <button id="fileMenuBtn" class="menubar-btn" type="button">File</button>
+          <div id="fileMenu" class="menu hidden">
+            <button id="newQueryBtn" type="button">New Query Tab <span>Ctrl+T</span></button>
+            <button id="openSqlBtn" type="button">Open SQL Script... <span>Ctrl+O</span></button>
+            <button id="saveSqlBtn" type="button">Save <span>Ctrl+S</span></button>
+            <button id="saveAsSqlBtn" type="button">Save As...</button>
+            <div class="menu-sep"></div>
+            <button id="menuCloseTabBtn" type="button">Close Current Tab</button>
+          </div>
+        </div>
+        <div class="menu-wrap">
+          <button id="editMenuBtn" class="menubar-btn" type="button">Edit</button>
+          <div id="editMenu" class="menu hidden">
+            <button id="editUndoBtn" type="button">Undo <span>Ctrl+Z</span></button>
+            <button id="editSelectAllBtn" type="button">Select All <span>Ctrl+A</span></button>
+            <div class="menu-sep"></div>
+            <button id="editFindBtn" type="button">Find... <span>Ctrl+F</span></button>
+            <button id="editFormatBtn" type="button">Format SQL <span>Ctrl+Shift+F</span></button>
+            <button id="editUpperBtn" type="button">Uppercase Keywords</button>
+            <button id="editCommentBtn" type="button">Toggle Comment <span>Ctrl+/</span></button>
+            <button id="editClearBtn" type="button">Clear Editor</button>
+          </div>
+        </div>
+        <div class="menu-wrap">
+          <button id="queryMenuBtn" class="menubar-btn" type="button">Query</button>
+          <div id="queryMenu" class="menu hidden">
+            <button id="runAllMenuBtn" type="button">Run All <span>Ctrl+Enter</span></button>
+            <button id="runSelectionBtn" type="button">Run Selection <span>Ctrl+Shift+Enter</span></button>
+            <button id="explainBtn" type="button">Explain Query Plan</button>
+            <div class="menu-sep"></div>
+            <button id="queryAutocompleteBtn" type="button">Autocomplete <span>Ctrl+Space</span></button>
+            <button id="queryClearResultsBtn" type="button">Clear Results</button>
+            <button id="queryClearHistoryBtn" type="button">Clear History</button>
+          </div>
+        </div>
+        <div class="menu-wrap">
+          <button id="viewMenuBtn" class="menubar-btn" type="button">View</button>
+          <div id="viewMenu" class="menu hidden">
+            <button id="viewToggleSidebarBtn" type="button">Toggle Navigator</button>
+            <button id="viewToggleFindBtn" type="button">Toggle Find Bar</button>
+            <button id="viewToggleErrorsBtn" type="button">Show Errors Panel</button>
+            <button id="viewToggleMessagesBtn" type="button">Show Messages Panel</button>
+            <button id="viewResetLayoutBtn" type="button">Reset Layout</button>
+          </div>
+        </div>
+        <div class="menu-wrap">
+          <button id="databaseMenuBtn" class="menubar-btn" type="button">Database</button>
+          <div id="databaseMenu" class="menu hidden">
+            <button id="dbConnectBtn" type="button">Connect / Database Settings...</button>
+            <button id="dbRefreshBtn" type="button">Refresh Schema</button>
+            <button id="dbStatusBtn" type="button">Connection Info</button>
+            <div class="menu-sep"></div>
+            <button id="menuOpenDbBtn" type="button">Open Database .db...</button>
+            <button id="menuSaveDbBtn" type="button">Save Database .db...</button>
+            <button id="menuResetDbBtn" type="button">New / Reset Local Database...</button>
+            <div class="menu-sep"></div>
+            <button id="dbNewTableBtn" type="button">Insert CREATE TABLE Template</button>
+          </div>
+        </div>
+        <div class="menu-wrap">
+          <button id="toolsMenuBtn" class="menubar-btn" type="button">Tools</button>
+          <div id="toolsMenu" class="menu hidden">
+            <button id="toolsExportCsvBtn" type="button">Export Result as CSV</button>
+            <button id="toolsExportJsonBtn" type="button">Export Result as JSON</button>
+            <button id="toolsExportSqlBtn" type="button">Export Result as SQL INSERTs</button>
+            <div class="menu-sep"></div>
+            <button id="toolsCopyRowsBtn" type="button">Copy Result Rows</button>
+            <button id="toolsAddSnippetBtn" type="button">Save Editor as Query Snippet</button>
+          </div>
+        </div>
+        <div class="menu-wrap">
+          <button id="helpMenuBtn" class="menubar-btn" type="button">Help</button>
+          <div id="helpMenu" class="menu hidden">
+            <button id="helpGuideBtn" type="button">SQL Guide &amp; Reference</button>
+            <button id="helpShortcutsBtn" type="button">Keyboard Shortcuts</button>
+            <button id="helpAboutBtn" type="button">About Offline SQL Editor</button>
+          </div>
+        </div>
+      </div>
+      <span id="menubarHint" class="menubar-hint">Offline-first · Standalone SQLite</span>
+    </nav>
+
+    <div class="toolbar" aria-label="SQL toolbar">
+      <div class="toolbar-group">
+        <span class="toolbar-label">Query</span>
+        <button id="tbRunBtn" class="tool-btn tool-btn-primary" type="button" title="Run all statements (Ctrl+Enter)">▶ Run</button>
+        <button id="tbRunSelBtn" class="tool-btn" type="button" title="Run selected SQL (Ctrl+Shift+Enter)">▶ Selection</button>
+        <button id="tbStopBtn" class="tool-btn" type="button" title="Stop execution">■ Stop</button>
+        <button id="tbExplainBtn" class="tool-btn" type="button" title="Explain query plan">Explain</button>
+      </div>
+      <div class="toolbar-group">
+        <span class="toolbar-label">Edit</span>
+        <button id="tbFormatBtn" class="tool-btn" type="button" title="Format SQL (Ctrl+Shift+F)">Format</button>
+        <button id="tbUpperBtn" class="tool-btn" type="button" title="Uppercase keywords">Uppercase</button>
+        <button id="tbCommentBtn" class="tool-btn" type="button" title="Toggle comment (Ctrl+/)">Comment</button>
+        <button id="tbFindBtn" class="tool-btn" type="button" title="Find in SQL (Ctrl+F)">Find</button>
+        <button id="tbAutoBtn" class="tool-btn" type="button" title="Autocomplete (Ctrl+Space)">Complete</button>
+      </div>
+      <div class="toolbar-group">
+        <span class="toolbar-label">File / Result</span>
+        <button id="tbNewBtn" class="tool-btn" type="button" title="New Query Tab">New Tab</button>
+        <button id="tbOpenBtn" class="tool-btn" type="button" title="Open .sql file">Open SQL</button>
+        <button id="tbSaveBtn" class="tool-btn" type="button" title="Save query (Ctrl+S)">Save SQL</button>
+        <button id="tbSaveAsBtn" class="tool-btn" type="button" title="Save query as...">Save As</button>
+        <button id="tbExportBtn" class="tool-btn" type="button" title="Export result">Export ▾</button>
+        <button id="tbCopyBtn" class="tool-btn" type="button" title="Copy result rows">Copy Rows</button>
+      </div>
+      <div class="toolbar-group">
+        <span class="toolbar-label">Help</span>
+        <button id="tbGuideBtn" class="tool-btn" type="button" title="SQL Guide">Guide</button>
+      </div>
+    </div>
+
+    <div class="workspace">
+      <aside id="sidebar" class="sidebar">
+        <div class="sidebar-head">
+          <span class="sidebar-title">NAVIGATOR</span>
+          <button id="refreshSchemaBtn" class="icon-btn" title="Refresh schema" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+            </svg>
+          </button>
+        </div>
+
+        <div class="nav-panel" id="navSchemas">
+          <button class="nav-panel-head" data-nav-toggle="navSchemasBody" type="button">
+            <span class="nav-caret">▾</span> Schemas <span id="schemaCount" class="nav-count">0</span>
+          </button>
+          <div class="nav-panel-body" id="navSchemasBody">
+            <div class="sidebar-search">
+              <input id="schemaSearch" type="text" placeholder="Filter tables..." autocomplete="off" />
+            </div>
+            <div id="schemaTree" class="schema-tree">
+              <div class="sidebar-empty">Connect to a database to browse tables</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="nav-panel" id="navSnippets">
+          <button class="nav-panel-head" data-nav-toggle="navSnippetsBody" type="button">
+            <span class="nav-caret">▾</span> Saved Queries <span id="snippetCount" class="nav-count">0</span>
+            <span id="addSnippetBtn" class="nav-action" title="Save current SQL as snippet">+</span>
+          </button>
+          <div class="nav-panel-body" id="navSnippetsBody">
+            <div id="snippetsList" class="nav-list"></div>
+          </div>
+        </div>
+
+        <div class="nav-panel" id="navHistory">
+          <button class="nav-panel-head" data-nav-toggle="navHistoryListBody" type="button">
+            <span class="nav-caret">▾</span> Query History <span id="navHistoryCount" class="nav-count">0</span>
+          </button>
+          <div class="nav-panel-body" id="navHistoryListBody">
+            <div id="navHistoryList" class="nav-list"></div>
+          </div>
+        </div>
+
+        <div class="nav-panel" id="navInfo">
+          <button class="nav-panel-head" data-nav-toggle="navInfoBody" type="button">
+            <span class="nav-caret">▾</span> Connection Info
+          </button>
+          <div class="nav-panel-body" id="navInfoBody">
+            <div id="connectionInfo" class="conn-info"></div>
+            <div class="nav-info-actions">
+              <button id="navDbOpenBtn" class="tool-btn" type="button">Open .db</button>
+              <button id="navDbSaveBtn" class="tool-btn" type="button">Save .db</button>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <main class="main">
+        <section class="editor-panel">
+          <div class="panel-toolbar">
+            <div class="query-tabs" id="queryTabs"></div>
+            <div class="toolbar-actions">
+              <button id="toggleSidebarBtn" class="icon-btn" title="Toggle navigator sidebar" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon">
+                  <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                  <line x1="9" y1="3" x2="9" y2="21"></line>
+                </svg>
+              </button>
+
+            </div>
+          </div>
+          <div id="findBar" class="find-bar hidden">
+            <label for="findInput">Find</label>
+            <input id="findInput" type="text" placeholder="Search SQL..." autocomplete="off" />
+            <button id="findPrevBtn" class="btn btn-sm" type="button" title="Previous match">▲</button>
+            <button id="findNextBtn" class="btn btn-sm" type="button" title="Next match">▼</button>
+            <span id="findCount" class="find-count"></span>
+            <button id="findCloseBtn" class="btn btn-sm" type="button" title="Close">×</button>
+          </div>
+          <div class="editor-wrap">
+            <div id="gutter" class="gutter" aria-hidden="true"></div>
+            <div class="code-area">
+              <pre id="highlight" class="highlight" aria-hidden="true"></pre>
+              <textarea id="editor" class="editor-input" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" placeholder="-- Write your SQL here and press Ctrl+Enter to run"></textarea>
+            </div>
+          </div>
+          <div class="editor-foot">
+            <span id="cursorPos">Ln 1, Col 1</span>
+            <span id="editorHint">SQLite · Local Node.js server</span>
+          </div>
+        </section>
+
+        <div id="splitter" class="splitter" title="Drag to resize"></div>
+
+        <section class="results-panel">
+          <div class="results-head">
+            <div class="results-tabs">
+              <button class="result-tab active" data-view="results" type="button">Results</button>
+              <button class="result-tab" data-view="messages" type="button">Messages <span id="messagesBadge" class="tab-badge hidden">0</span></button>
+              <button class="result-tab" data-view="errors" type="button">Errors <span id="errorsBadge" class="tab-badge error hidden">0</span></button>
+              <button class="result-tab" data-view="history" type="button">History</button>
+            </div>
+            <div class="results-actions">
+              <input id="resultFilter" class="result-filter" type="text" placeholder="Filter rows..." autocomplete="off" />
+              <span id="resultInfo" class="result-info"></span>
+              <button id="copyBtn" class="btn btn-sm" type="button" disabled>Copy</button>
+              <div class="menu-wrap">
+                <button id="exportBtn" class="btn btn-sm" type="button" disabled>Export ▾</button>
+                <div id="exportMenu" class="menu menu-up hidden">
+                  <button id="exportCsvBtn" type="button">CSV (.csv)</button>
+                  <button id="exportJsonBtn" type="button">JSON (.json)</button>
+                  <button id="exportSqlBtn" type="button">SQL INSERTs (.sql)</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div id="views" class="views">
+            <div class="view active" id="view-results">
+              <div id="errorStrip" class="error-strip hidden"></div>
+              <div id="resultSubTabs" class="result-subtabs hidden"></div>
+              <div id="resultsBody" class="results-body"></div>
+            </div>
+            <div class="view" id="view-messages">
+              <div id="messagesBody" class="messages-body"></div>
+            </div>
+            <div class="view" id="view-errors">
+              <div id="errorsBody" class="errors-body"></div>
+            </div>
+            <div class="view" id="view-history">
+              <div id="historyBody" class="history-body"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="modalOverlay" class="modal-overlay hidden">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-header">
+        <h2 id="modalTitle">Database &amp; Connection</h2>
+        <button id="closeModalBtn" class="icon-btn" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" class="icon">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <form id="connectionForm" class="modal-body">
+        <div class="field">
+          <label>Run Mode</label>
+          <div class="mode-switch">
+            <button id="modeLocalBtn" class="mode-btn active" type="button">Standalone SQLite (Offline)</button>
+            <button id="modeServerBtn" class="mode-btn" type="button">Node.js Local Server</button>
+          </div>
+        </div>
+        <div id="localFields">
+          <div class="db-file-box">
+            <div class="db-file-name">Current database: <strong id="localDbName">app.db</strong> (in-browser)</div>
+            <div class="db-file-actions">
+              <button id="openDbBtn" class="btn btn-sm" type="button">Open .db</button>
+              <button id="saveDbBtn" class="btn btn-sm" type="button">Save .db</button>
+              <button id="resetDbBtn" class="btn btn-sm" type="button">New / Reset</button>
+            </div>
+          </div>
+          <small>Runs entirely in this browser with no server or internet. Changes are kept in browser storage; use <strong>Save .db</strong> to export a standard SQLite file.</small>
+          <input id="dbFileInput" type="file" accept=".db,.sqlite,.sqlite3,*/*" class="hidden" />
+        </div>
+        <div id="serverFields" class="hidden">
+          <div class="field">
+            <label for="serverUrl">Node.js Server URL</label>
+            <input id="serverUrl" type="text" value="http://127.0.0.1:3001" required />
+            <small>Optional: run <code>npm start</code> in the editor folder to start the local server.</small>
+          </div>
+          <div class="field">
+            <label for="engine">Database Engine</label>
+            <select id="engine">
+              <option value="sqlite">SQLite (built-in, no install)</option>
+              <option value="mysql">MySQL / MariaDB</option>
+              <option value="postgres">PostgreSQL</option>
+            </select>
+          </div>
+          <div id="sqliteFields" class="engine-fields">
+            <div class="field">
+              <label for="sqlitePath">Database File</label>
+              <input id="sqlitePath" type="text" value="app.db" placeholder="app.db or C:\path\to\data.db" />
+              <small>Relative paths are resolved inside the editor folder. File is created if missing.</small>
+            </div>
+          </div>
+          <div id="remoteFields" class="engine-fields hidden">
+            <div class="field-row">
+              <div class="field">
+                <label for="dbHost">Host</label>
+                <input id="dbHost" type="text" value="127.0.0.1" />
+              </div>
+              <div class="field field-port">
+                <label for="dbPort">Port</label>
+                <input id="dbPort" type="number" value="3306" />
+              </div>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label for="dbUser">User</label>
+                <input id="dbUser" type="text" autocomplete="off" />
+              </div>
+              <div class="field">
+                <label for="dbPassword">Password</label>
+                <input id="dbPassword" type="password" autocomplete="new-password" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="dbName">Database</label>
+              <input id="dbName" type="text" />
+            </div>
+            <small id="driverHint" class="driver-hint hidden"></small>
+          </div>
+        </div>
+        <div id="connectionError" class="form-error hidden"></div>
+        <div class="modal-footer">
+          <button id="cancelModalBtn" class="btn btn-outline" type="button">Cancel</button>
+          <button id="connectSubmitBtn" class="btn btn-primary" type="submit">Done</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="guideOverlay" class="modal-overlay hidden">
+    <div class="guide-modal" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+      <div class="guide-header">
+        <div class="guide-header-title">
+          <h2 id="guideTitle">SQL Guide</h2>
+          <span>Complete offline reference: concepts, commands, syntax and examples</span>
+        </div>
+        <div class="guide-header-actions">
+          <input id="guideSearch" type="text" placeholder="Search commands, topics..." autocomplete="off" />
+          <button id="closeGuideBtn" class="icon-btn" type="button" aria-label="Close guide">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" class="icon">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="guide-body">
+        <nav id="guideNav" class="guide-nav"></nav>
+        <div id="guideContent" class="guide-content"></div>
+      </div>
+      <div class="guide-footer">
+        <span>Tip: click <strong>Insert</strong> on any example to load it into the editor, then press <kbd>Ctrl+Enter</kbd> to run.</span>
+        <span id="guideSectionCount"></span>
+      </div>
+    </div>
+  </div>
+
+  <div id="saveOverlay" class="modal-overlay hidden">
+    <div class="modal save-modal" role="dialog" aria-modal="true" aria-labelledby="saveTitle">
+      <div class="modal-header">
+        <h2 id="saveTitle">Save Query</h2>
+        <button id="closeSaveBtn" class="icon-btn" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" class="icon">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p id="savePromptText" class="save-prompt">Save SQL query to your computer as a .sql file:</p>
+        <div id="saveNameField" class="field">
+          <label for="saveFileName">File name</label>
+          <input id="saveFileName" type="text" placeholder="query.sql" />
+        </div>
+        <div id="saveError" class="form-error hidden"></div>
+        <div class="modal-footer">
+          <button id="saveDontBtn" class="btn btn-outline hidden" type="button">Don't Save</button>
+          <button id="saveCancelBtn" class="btn btn-outline" type="button">Cancel</button>
+          <button id="saveConfirmBtn" class="btn btn-primary" type="button">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="schemaContextMenu" class="menu context-menu hidden">
+    <button id="ctxSelectBtn" type="button">SELECT * FROM table</button>
+    <button id="ctxInsertBtn" type="button">INSERT template</button>
+    <div class="menu-sep"></div>
+    <button id="ctxCopyNameBtn" type="button">Copy table name</button>
+    <button id="ctxDropBtn" type="button">DROP TABLE...</button>
+  </div>
+
+  <div id="autocompletePopup" class="menu autocomplete-popup hidden"></div>
+
+  <input id="sqlFileInput" type="file" accept=".sql,.txt,*/*" class="hidden" />
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="vendor/sql-wasm-inline.js"></script>
+  <script src="guide.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
